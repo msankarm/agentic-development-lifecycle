@@ -1,0 +1,39 @@
+version: "3.9"
+
+services:
+  mcp_server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "-m", "src.tools.mcp_server"]
+    environment:
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    restart: unless-stopped
+
+  langgraph_host:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "-m", "src.main"]
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    depends_on:
+      - mcp_server
+    restart: unless-stopped
+
+  # Optional: OpenClaw runtime placeholder container (replace with official image if used)
+  openclaw_runtime:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: ["node", "src/openclaw/heartbeat.sample.js"]
+    environment:
+      - OPENCLAW_API_KEY=${OPENCLAW_API_KEY}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+    depends_on:
+      - langgraph_host
+    restart: unless-stopped
